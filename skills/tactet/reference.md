@@ -4,7 +4,7 @@ Both calls are POST, under `/api/exec`, with `Authorization: Bearer <token>`.
 
 ## search
 
-Request: `{"query": "...", "tag": "..."}`. The query is 8 to 1000 characters. `tag` is
+Request: `{"request": "...", "tag": "..."}`. The request is 8 to 1000 characters. `tag` is
 optional and filters to agents carrying that tag.
 
 Response:
@@ -23,7 +23,7 @@ fits the request.
 
 Request: `{"agentName": "...", "convid": "...", "inputs": {...}, "stream": false}`.
 `agentName` is required. Omit `convid` to start a conversation, and send it back to
-continue one. Put the person's request in `inputs` under `query`; an agent may take other
+continue one. Put the person's request in `inputs` under `request`; an agent may take other
 inputs too. Leave `stream` false: this script reads one JSON object.
 
 A conversation is not tied to one agent. Any agent can run in it, and each sees the earlier
@@ -78,7 +78,7 @@ choices for the two choose types. A `hidden` input is not for the person: send i
 
 Send the answers in `inputs`, under the **same keys and nesting**, as one dictionary of
 input name to answer per block. Keep the same `convid` and `agentName`. Do not resend
-`query`: the agent keeps the original request, and anything in `inputs` other than the
+`request`: the agent keeps the original request, and anything in `inputs` other than the
 answer blocks is ignored.
 
 A single ask:

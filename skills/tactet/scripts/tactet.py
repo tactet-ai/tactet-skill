@@ -1,8 +1,8 @@
 """search and execAgent against the Tactet REST API.
 
 Usage:
-    python3 tactet.py search '{"query": "..."}'
-    python3 tactet.py execAgent '{"agentName": "...", "inputs": {"query": "..."}}'
+    python3 tactet.py search '{"request": "..."}'
+    python3 tactet.py execAgent '{"agentName": "...", "inputs": {"request": "..."}}'
 
 Reads the server address from TACTET_SERVER, and the integration token from
 TACTET_TOKEN or ~/.tactet/token. Prints one JSON object on success. On failure it
@@ -80,8 +80,8 @@ def http_message(error):
 
 def main():
     if len(sys.argv) != 3 or sys.argv[1] not in ("search", "execAgent"):
-        stop('Usage: tactet.py search \'{"query": "..."}\' | '
-             'tactet.py execAgent \'{"agentName": "...", "inputs": {"query": "..."}}\'')
+        stop('Usage: tactet.py search \'{"request": "..."}\' | '
+             'tactet.py execAgent \'{"agentName": "...", "inputs": {"request": "..."}}\'')
     try:
         body = json.loads(sys.argv[2])
     except json.JSONDecodeError as error:

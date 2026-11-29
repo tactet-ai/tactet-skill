@@ -15,7 +15,7 @@ exact request and response shapes.
 
 ## Steps
 
-1. Send the request to `search` as the person wrote it. Tactet refuses a query shorter
+1. Send the request to `search` as the person wrote it. Tactet refuses a request shorter
    than eight characters, so treat anything that short, such as "hi" or "thanks", as
    conversation rather than a request.
 2. At most two matches come back, best first, each with an `agentName` and an
@@ -47,8 +47,8 @@ exact request and response shapes.
 ## Running it
 
 ```bash
-python3 scripts/tactet.py search '{"query": "where is order 4182"}'
-python3 scripts/tactet.py execAgent '{"agentName": "order_status", "inputs": {"query": "where is order 4182"}}'
+python3 scripts/tactet.py search '{"request": "where is order 4182"}'
+python3 scripts/tactet.py execAgent '{"agentName": "order_status", "inputs": {"request": "where is order 4182"}}'
 python3 scripts/tactet.py execAgent '{"agentName": "order_status", "convid": "<id>", "inputs": {"ask_": {"pick": "alpha"}}}'
 ```
 

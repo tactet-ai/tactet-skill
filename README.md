@@ -85,8 +85,8 @@ and stays out of the way otherwise.
 ## Trying it
 
 ```bash
-python3 skills/tactet/scripts/tactet.py search '{"query": "where is order 4182"}'
-python3 skills/tactet/scripts/tactet.py execAgent '{"agentName": "order_status", "inputs": {"query": "where is order 4182"}}'
+python3 skills/tactet/scripts/tactet.py search '{"request": "where is order 4182"}'
+python3 skills/tactet/scripts/tactet.py execAgent '{"agentName": "order_status", "inputs": {"request": "where is order 4182"}}'
 ```
 
 Each call prints one JSON object. A failed call prints a message and exits non-zero.
