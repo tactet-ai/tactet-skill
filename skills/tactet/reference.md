@@ -21,10 +21,31 @@ fits the request.
 
 ## execAgent
 
-Request: `{"agentName": "...", "convid": "...", "inputs": {...}, "stream": false}`.
+Request: `{"agentName": "...", "convid": "...", "inputs": {...}, "stream": false,
+"transient": true}`.
 `agentName` is required. Omit `convid` to start a conversation, and send it back to
 continue one. Put the person's request in `inputs` under `request`; an agent may take other
 inputs too. Leave `stream` false: this script reads one JSON object.
+
+`transient` is an optional boolean, new in Tactet 0.15.0. A transient conversation works
+like any other, with asks, answers and follow-ups on its `convid`, but it is left out of
+the person's conversation history in Tactet and is kept for about 7 days instead of the
+usual retention. It can still be opened by its `convid`.
+
+| `transient` | effect |
+|---|---|
+| `true` | the conversation is transient |
+| `false` | the conversation is a normal one, listed in the person's history |
+| not sent | a new conversation is normal; an existing one keeps its current setting |
+
+The field can go on any call, including a follow-up or an answer to an `ask`, and it
+switches the conversation either way. A transient conversation stays transient through
+calls that do not send it. Success and failure of the agent are recorded the same way for
+both kinds.
+
+The skill sends `transient: true` only when it starts a conversation for one part of a
+request it runs in parallel. There is no call that only changes the setting: it changes
+with a run of an agent.
 
 A conversation is not tied to one agent. Any agent can run in it, and each sees the earlier
 turns, so several requests can share one conversation. The exception is a conversation
@@ -39,7 +60,6 @@ Response: `{convid, agentName, output, resultCode, askInput}`.
 | contentType | fields | what to do |
 |---|---|---|
 | `text` | `text` | show it as it is |
-| `html` | `text` | do not render it; summarize, and link to the conversation in the GUI |
 | `image` | `text` (base64), `mimeType` | describe it; it is not a URL |
 
 ## Result codes
@@ -72,7 +92,9 @@ blocks at once when it runs parts of its work in parallel.
 Each input is `{"name", "type", "label", "description", "options", "default", "hidden"}`.
 `type` is `str`, `password`, `text`, `chooseOne` or `chooseMany`. `options` lists the
 choices for the two choose types. A `hidden` input is not for the person: send its
-`default` back unchanged. Never ask for a `password` input in chat.
+`default` back unchanged. Never ask for a `password` input in chat: leave the block
+unanswered, tell the person the agent needs a password that cannot be given in a chat, and
+start a new conversation for the next request, because this one stays paused on the ask.
 
 ### Answering
 
