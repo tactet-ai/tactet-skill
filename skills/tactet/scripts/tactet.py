@@ -4,8 +4,9 @@ Usage:
     python3 tactet.py search '{"request": "..."}'
     python3 tactet.py execAgent '{"agentName": "...", "inputs": {"request": "..."}}'
 
-Reads the server address from TACTET_SERVER, and the integration token from
-TACTET_TOKEN or ~/.tactet/token. Prints one JSON object on success. On failure it
+Reads the server address from TACTET_SERVER or ~/.tactet/server, and the integration
+token from TACTET_TOKEN or ~/.tactet/token. Waits up to 60 minutes for an answer, or the
+number of seconds in TACTET_TIMEOUT or ~/.tactet/timeout. Prints one JSON object on success. On failure it
 prints a message to stderr and exits non-zero, so the assistant sees what went wrong.
 """
 
@@ -15,9 +16,10 @@ import sys
 import urllib.error
 import urllib.request
 
-TIMEOUT = 600
+TIMEOUT = 3600
 TOKEN_FILE = "~/.tactet/token"
 SERVER_FILE = "~/.tactet/server"
+TIMEOUT_FILE = "~/.tactet/timeout"
 
 
 def stop(message):
@@ -44,24 +46,48 @@ def token():
     value = (os.environ.get("TACTET_TOKEN") or "").strip() or read(TOKEN_FILE)
     if not value:
         stop(f"No integration token. Set TACTET_TOKEN, or put the token in {TOKEN_FILE}. "
-             "Create one from your profile in the Tactet GUI.")
+             "Create one from your profile in the Tactet UI.")
     return value
 
 
+def timeout():
+    value = (os.environ.get("TACTET_TIMEOUT") or "").strip() or read(TIMEOUT_FILE)
+    if not value:
+        return TIMEOUT
+    try:
+        seconds = float(value)
+    except ValueError:
+        seconds = 0
+    if seconds <= 0:
+        stop(f"The timeout must be a number of seconds above zero, not {value!r}. It is set in "
+             f"TACTET_TIMEOUT or {TIMEOUT_FILE}.")
+    return seconds
+
+
 def call(path, body):
+    wait = timeout()
     request = urllib.request.Request(
         f"{server()}/api/exec/{path}",
         data=json.dumps(body).encode(),
         headers={"Authorization": f"Bearer {token()}", "Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
-            return json.load(response)
+        with urllib.request.urlopen(request, timeout=wait) as response:
+            result = json.load(response)
     except urllib.error.HTTPError as error:
         stop(http_message(error))
     except urllib.error.URLError as error:
         stop(f"Could not reach the Tactet agent server at {server()}: {error.reason}")
     except TimeoutError:
-        stop(f"The agent did not finish within {TIMEOUT} seconds.")
+        stop(f"The agent did not finish within {wait:g} seconds. Set TACTET_TIMEOUT to wait longer.")
+    except ValueError:
+        stop(f"The answer from {server()} was not JSON. Check that the address is the Tactet "
+             "agent server.")
+    except OSError as error:
+        stop(f"The connection to the Tactet agent server at {server()} failed: {error}")
+    if not isinstance(result, dict):
+        stop(f"The answer from {server()} was not a JSON object. Check that the address is "
+             "the Tactet agent server.")
+    return result
 
 
 def http_message(error):
@@ -86,6 +112,10 @@ def main():
         body = json.loads(sys.argv[2])
     except json.JSONDecodeError as error:
         stop(f"The second argument must be a JSON object: {error}")
+    if not isinstance(body, dict):
+        stop("The second argument must be a JSON object.")
+    if sys.argv[1] == "execAgent":
+        body["stream"] = False
     result = call(sys.argv[1], body)
     if result.get("resultCode") == "mustLogin":
         stop("The Tactet token expired during the run. Ask the person for a new token.")

@@ -32,6 +32,8 @@ exact request and response shapes.
    blocks of questions, each under its own key. Ask the person all of them, then run again
    with the same conversation id and the answers in `inputs` under the same keys, one
    dictionary per block (see the reference).
+   An input marked `hidden` is not a question: never show it, and send its `default` back
+   unchanged with the other answers, or the agent fails.
    While a question is unanswered, only that agent can run in the conversation, and any
    other gets `unknownConversation`.
    Never collect a password-type input in chat. If a block has one, do not answer it:
@@ -45,8 +47,9 @@ exact request and response shapes.
    request, such as a period, a currency or a format, is not a separate part.
    - Parts that build on each other run in order, in the same conversation, so each agent
      sees what the earlier ones did.
-   - Parts that do not depend on each other can run in parallel. A conversation runs one
-     agent at a time, so start a conversation for each parallel part: no `convid`, and
+   - Parts that do not depend on each other can run in parallel. Never run two agents at
+     the same time in one conversation: Tactet does not refuse it, and nothing keeps the
+     two runs apart. Start a conversation for each parallel part: no `convid`, and
      `"transient": true`. These are working steps, and transient keeps them out of the
      person's conversation history in Tactet. Each part answers its own `ask` in its own
      conversation. Remember each part's id and agent: a later request that continues one
@@ -68,5 +71,6 @@ python3 scripts/tactet.py execAgent '{"agentName": "order_status", "transient": 
 ```
 
 The script reads the server address from `TACTET_SERVER` or `~/.tactet/server`, and the
-token from `TACTET_TOKEN` or `~/.tactet/token`.
+token from `TACTET_TOKEN` or `~/.tactet/token`. It waits up to 60 minutes for an agent to
+finish, or the number of seconds in `TACTET_TIMEOUT` or `~/.tactet/timeout`.
 It prints one JSON object, and prints a message and exits non-zero when the call fails.

@@ -4,8 +4,9 @@ Both calls are POST, under `/api/exec`, with `Authorization: Bearer <token>`.
 
 ## search
 
-Request: `{"request": "...", "tag": "..."}`. The request is 8 to 1000 characters. `tag` is
-optional and filters to agents carrying that tag.
+Request: `{"request": "...", "tag": "..."}`. The request is 8 to 10,000 characters, and
+only the first 500 are used for matching. `tag` is optional and filters to agents carrying
+that tag.
 
 Response:
 
@@ -14,10 +15,6 @@ Response:
 | `searchResults` | the matching agents, zero to three, best first, each `{agentName, agentTitle}` |
 
 There are no descriptions in a result. Choose on `agentTitle`.
-
-The response also carries `searchBehavior` and `followupBehavior`. Those tell a user
-interface what to do when it cannot judge for itself. Ignore them and pick the agent that
-fits the request.
 
 ## execAgent
 
@@ -53,14 +50,16 @@ waiting on an `ask`: until that agent has its answers, every other agent gets
 `unknownConversation`, with the message "This conversation is waiting for your answers to
 another agent. Continue it with that agent."
 
-Response: `{convid, agentName, output, resultCode, askInput}`.
+Response: `{success, convid, agentName, output, resultCode, askInput, error}`. A run that
+did not succeed still answers 200: `success` is false, `resultCode` says why, and
+`error.message` carries the message.
 
 `output` is `{agentName, parts}`. Each part has a `contentType`:
 
 | contentType | fields | what to do |
 |---|---|---|
 | `text` | `text` | show it as it is |
-| `image` | `text` (base64), `mimeType` | describe it; it is not a URL |
+| `image` | `data` (base64), `mimeType` | describe it; it is not a URL |
 
 ## Result codes
 
@@ -69,11 +68,11 @@ Response: `{convid, agentName, output, resultCode, askInput}`.
 | `success` | the agent finished | show the output |
 | `ask` | the agent needs answers | ask the questions in `askInput`, then call again with the same `convid` and the answers in `inputs`, under the same keys as the blocks (see askInput below) |
 | `failCommand` | the agent stopped itself | show the message in `error.message`; it was written for the person |
-| `errorInAgent` | the agent has a fault | say the agent failed and report it to whoever owns the agent |
-| `callFailed` | a system the agent called failed, or the agent does not exist | say so; worth retrying once |
-| `unknownConversation` | the conversation expired, it is paused on a different agent, or the agent was updated since it asked | start a new conversation without `convid` |
-| `timedOut` | the agent ran past the account's time limit | say so; do not retry automatically |
-| `stopped` | someone cancelled the run | say so |
+| `errorInAgent` | the agent has a fault, a system it called failed, or it passed its LLM cost limit | show `error.message`; Tactet has already reported the fault to the agent's developer |
+| `callFailed` | the agent server's call to the Tactet service failed, or the agent does not exist | say so; worth retrying once |
+| `unknownConversation` | the conversation expired, it is paused on a different agent, or the agent was updated since it asked | `error.message` says which. Paused on a different agent: answer that agent's questions, or start a new conversation. Otherwise start a new conversation without `convid` |
+| `timedOut` | the agent ran past the time limit set for it | say so; do not retry automatically |
+| `stopped` | the run was cancelled because a streaming client disconnected; not expected here, as this script does not stream | say so |
 | `mustLogin` | the token expired mid-run | ask the person for a new token |
 | `unexpected` | an unhandled fault | say the agent failed and report it |
 
@@ -91,7 +90,9 @@ blocks at once when it runs parts of its work in parallel.
 
 Each input is `{"name", "type", "label", "description", "options", "default", "hidden"}`.
 `type` is `str`, `password`, `text`, `chooseOne` or `chooseMany`. `options` lists the
-choices for the two choose types. A `hidden` input is not for the person: send its
+choices for the two choose types. Answer `chooseOne` with one of the options and
+`chooseMany` with a list of them, and every other type with a string. Tactet does not check
+an answer against the options, so send only values that are listed. A `hidden` input is not for the person: send its
 `default` back unchanged. Never ask for a `password` input in chat: leave the block
 unanswered, tell the person the agent needs a password that cannot be given in a chat, and
 start a new conversation for the next request, because this one stays paused on the ask.
@@ -126,6 +127,8 @@ you may answer blocks one at a time. Answers in the old flat shape, such as
 
 ## Errors
 
-A failed call is not 200. The body is `{"success": false, "error": {"message": "..."}}`,
-and the script turns it into a message on stderr with a non-zero exit. 401 means the token
+A call the server refuses, such as a malformed request or a bad token, is not 200. The body
+is `{"success": false, "error": {"message": "..."}}`, and the script turns it into a
+message on stderr with a non-zero exit. A run that started and did not succeed is different:
+it answers 200 with a `resultCode`, as above. 401 means the token
 was refused, and 403 means the token may not do that.

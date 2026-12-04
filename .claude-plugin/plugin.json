@@ -6,6 +6,7 @@
     "name": "Tactet",
     "url": "https://tactet.com"
   },
+  "license": "MIT",
   "homepage": "https://tactet.com/docs/skill-integration/index.html",
   "repository": "https://github.com/tactet-ai/tactet-skill",
   "keywords": [

@@ -20,16 +20,17 @@ Claude Code, Cursor and OpenAI Codex. For Claude Code the repository is also a p
 
 - A Tactet account with published agents, and an agent server the person's machine can reach.
 - An integration token for each person who uses the skill. Create one from your profile in
-  the Tactet GUI. A token acts as that person: it can search, run agents and manage that
+  the Tactet UI. A token acts as that person: it can search, run agents and manage that
   person's own conversations, and it can never read or change configuration, manage users
   or read reports, whatever the person's role.
 
 ## Install
 
-In Claude Code, install it as a plugin:
+In Claude Code, add this repository as a marketplace, then install the plugin from it:
 
 ```
-/plugin install tactet --marketplace tactet-ai/tactet-skill
+/plugin marketplace add tactet-ai/tactet-skill
+/plugin install tactet@tactet
 ```
 
 In any other client, install the skill with npx, which copies it into the skills directory
@@ -63,7 +64,10 @@ echo -n <the integration token> > ~/.tactet/token
 chmod 600 ~/.tactet/token
 ```
 
-The token is never stored in the skill's files. Revoke it from the GUI when it is no longer
+The script waits up to 60 minutes for an agent to finish. To change that, set the number
+of seconds in `TACTET_TIMEOUT` or in `~/.tactet/timeout`.
+
+The token is never stored in the skill's files. Revoke it from the UI when it is no longer
 needed, and revoke any token that has been pasted into a chat.
 
 ## What is in the repository
