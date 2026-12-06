@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://tactet.com">
-    <img src="https://tactet.com/images/og13.png" alt="Tactet: Model‑neutral agent platform for the enterprise">
+    <img src="https://tactet.com/images/og14.png" alt="Tactet: Model‑neutral agent platform for the enterprise">
   </a>
 </p>
 
