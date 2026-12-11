@@ -5,10 +5,11 @@ Both calls are POST, under `/api/exec`, with `Authorization: Bearer <token>`.
 ## search
 
 Request: `{"request": "...", "tag": "...", "rerank": false, "maxResults": 3}`. The request
-is 8 to 10,000 characters, and only the first 500 are used for matching. `tag` is optional
-and filters to agents carrying that tag. `rerank` (default false) set to true reorders the
-matches by comparing the request with their descriptions; when that takes too long or
-fails, they come back in search order. `maxResults` (1 to 3, default 3) caps how many come
+is 8 to 10,000 characters, and only the opening is used for matching. `tag` is optional
+and filters to agents carrying that tag. `rerank` (default false) set to true has a model
+pick the best match by comparing the request with the descriptions: its pick moves to the
+front and the rest stay in search order. When that takes too long or fails, they come back
+in search order. `maxResults` (1 to 3, default 3) caps how many come
 back.
 
 Response:
