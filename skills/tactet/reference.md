@@ -4,9 +4,12 @@ Both calls are POST, under `/api/exec`, with `Authorization: Bearer <token>`.
 
 ## search
 
-Request: `{"request": "...", "tag": "..."}`. The request is 8 to 10,000 characters, and
-only the first 500 are used for matching. `tag` is optional and filters to agents carrying
-that tag.
+Request: `{"request": "...", "tag": "...", "rerank": false, "maxResults": 3}`. The request
+is 8 to 10,000 characters, and only the first 500 are used for matching. `tag` is optional
+and filters to agents carrying that tag. `rerank` (default false) set to true reorders the
+matches by comparing the request with their descriptions; when that takes too long or
+fails, they come back in search order. `maxResults` (1 to 3, default 3) caps how many come
+back.
 
 Response:
 
@@ -69,7 +72,7 @@ did not succeed still answers 200: `success` is false, `resultCode` says why, an
 | `ask` | the agent needs answers | ask the questions in `askInput`, then call again with the same `convid` and the answers in `inputs`, under the same keys as the blocks (see askInput below) |
 | `failCommand` | the agent stopped itself | show the message in `error.message`; it was written for the person |
 | `errorInAgent` | the agent has a fault, a system it called failed, or it passed its LLM cost limit | show `error.message`; Tactet has already reported the fault to the agent's developer |
-| `callFailed` | the agent server's call to the Tactet service failed, or the agent does not exist | say so; worth retrying once |
+| `callFailed` | the agent server's call to the Tactet service failed, or the agent does not exist or is not open to the person | show `error.message`; worth retrying once |
 | `unknownConversation` | the conversation expired, it is paused on a different agent, or the agent was updated since it asked | `error.message` says which. Paused on a different agent: answer that agent's questions, or start a new conversation. Otherwise start a new conversation without `convid` |
 | `timedOut` | the agent ran past the time limit set for it | say so; do not retry automatically |
 | `stopped` | the run was cancelled because a streaming client disconnected; not expected here, as this script does not stream | say so |
