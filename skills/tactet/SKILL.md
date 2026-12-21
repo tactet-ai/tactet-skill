@@ -19,10 +19,9 @@ exact request and response shapes.
 1. Send the request to `search` as the person wrote it. Tactet refuses a request shorter
    than eight characters, so treat anything that short, such as "hi" or "thanks", as
    conversation rather than a request.
-2. Up to three matches come back, best first, each with an `agentName` and an
-   `agentTitle`. Judge from the titles which one fits the request and run it. Ask the
-   person only when two or more titles fit equally well and the choice changes what
-   happens. No matches means no internal agent covers this: say so, then answer normally.
+2. Search returns a single agent, with an `agentName` and an `agentTitle`, or no agent.
+   If no agent comes back, rephrase the request and search again. Search up to three times for one request. If no fitting agent comes
+   back, say that no internal agent covers this, then answer normally.
 3. Run with `execAgent`. Pass the conversation id from earlier in this chat if there is
    one. Remember the id that comes back and which agent ran, for the rest of the chat.
 4. On a later request, decide for yourself whether it continues the work the last agent
@@ -34,12 +33,12 @@ exact request and response shapes.
    with the same conversation id and the answers in `inputs` under the same keys, one
    dictionary per block (see the reference).
    An input marked `hidden` is not a question: never show it, and send its `default` back
-   unchanged with the other answers, or the agent fails.
-   While a question is unanswered, only that agent can run in the conversation, and any
-   other gets `unknownConversation`. If the person moves on to a new request without
-   answering, start a new conversation for it (no `convid`) and use that one as the
-   chat's conversation from then on. The unanswered agent keeps its own conversation:
-   if the person answers it later, send the answers there.
+   unchanged with the other answers. An input whose `required` is false may be left
+   unanswered. If the same questions come back with fewer inputs, the agent kept the
+   answers it has: ask only for the ones listed.
+   If the person moves on to a new request without answering, run it in the same
+   conversation as usual. Once a later request succeeds, the question is closed: answers
+   to it get `unknownConversation`.
    Never collect a password-type input in chat. If a block has one, do not answer it:
    tell the person this agent needs a password, which cannot be given safely in a chat,
    so the request cannot be completed here. Start a new conversation for the next request.

@@ -4,21 +4,15 @@ Both calls are POST, under `/api/exec`, with `Authorization: Bearer <token>`.
 
 ## search
 
-Request: `{"request": "...", "tag": "...", "rerank": false, "maxResults": 3}`. The request
-is 8 to 10,000 characters, and only the opening is used for matching. `tag` is optional
-and filters to agents carrying that tag. `rerank` (default false) set to true has a model
-pick the best match by comparing the request with the descriptions: its pick moves to the
-front and the rest stay in search order. When that takes too long or fails, they come back
-in search order. `maxResults` (1 to 3, default 3) caps how many come
-back.
+Request: `{"request": "...", "tag": "..."}`. The request
+is 8 to 10,000 characters, and only the opening 200 characters are used for matching to an agent. `tag` is optional
+and filters to agents carrying that tag.
 
 Response:
 
 | field | meaning |
 |---|---|
-| `searchResults` | the matching agents, zero to three, best first, each `{agentName, agentTitle}` |
-
-There are no descriptions in a result. Choose on `agentTitle`.
+| `agent` | a single agent, `{agentName, agentTitle}`: the one that fits the request. Null when no agent fits. There is no description |
 
 ## execAgent
 
@@ -49,10 +43,12 @@ request it runs in parallel. There is no call that only changes the setting: it 
 with a run of an agent.
 
 A conversation is not tied to one agent. Any agent can run in it, and each sees the earlier
-turns, so several requests can share one conversation. The exception is a conversation
-waiting on an `ask`: until that agent has its answers, every other agent gets
-`unknownConversation`, with the message "This conversation is waiting for your answers to
-another agent. Continue it with that agent."
+turns, so several requests can share one conversation. `inputs` holds either a request
+(a non-empty `request`) or answers to an `ask` (anything else). A request may be sent while
+a question is waiting: it runs as usual, and once a request after the question succeeds,
+the question is closed. Answers sent when no question is waiting, or without a `convid`,
+get `unknownConversation` with the message "There is no question waiting for an answer in
+this conversation."
 
 Response: `{success, convid, agentName, output, resultCode, askInput, error}`. A run that
 did not succeed still answers 200: `success` is false, `resultCode` says why, and
@@ -74,7 +70,7 @@ did not succeed still answers 200: `success` is false, `resultCode` says why, an
 | `failCommand` | the agent stopped itself | show the message in `error.message`; it was written for the person |
 | `errorInAgent` | the agent has a fault, a system it called failed, or it passed its LLM cost limit | show `error.message`; Tactet has already reported the fault to the agent's developer |
 | `callFailed` | the agent server's call to the Tactet service failed, or the agent does not exist or is not open to the person | show `error.message`; worth retrying once |
-| `unknownConversation` | the conversation expired, it is paused on a different agent, or the agent was updated since it asked | `error.message` says which. Paused on a different agent: answer that agent's questions, or start a new conversation. Otherwise start a new conversation without `convid` |
+| `unknownConversation` | the conversation expired, answers were sent when no question is waiting, or the agent was updated since it asked | `error.message` says which. Start a new conversation without `convid`, or send the request again as a new request |
 | `timedOut` | the agent ran past the time limit set for it | say so; do not retry automatically |
 | `stopped` | the run was cancelled because a streaming client disconnected; not expected here, as this script does not stream | say so |
 | `mustLogin` | the token expired mid-run | ask the person for a new token |
@@ -92,12 +88,14 @@ blocks at once when it runs parts of its work in parallel.
 - The key is an internal name. An agent that asked once, not in parallel, uses the key
   `ask_`. Never show the keys to the person; show each block's `message` and questions.
 
-Each input is `{"name", "type", "label", "description", "options", "default", "hidden"}`.
+Each input is `{"name", "type", "label", "description", "options", "default", "hidden", "required"}`.
 `type` is `str`, `password`, `text`, `chooseOne` or `chooseMany`. `options` lists the
 choices for the two choose types. Answer `chooseOne` with one of the options and
 `chooseMany` with a list of them, and every other type with a string. Tactet does not check
 an answer against the options, so send only values that are listed. A `hidden` input is not for the person: send its
-`default` back unchanged. Never ask for a `password` input in chat: leave the block
+`default` back unchanged. An input whose `required` is false may be left out or sent empty when the
+person has no answer for it. Every other input needs a value: an empty answer to it is
+asked again. Never ask for a `password` input in chat: leave the block
 unanswered, tell the person the agent needs a password that cannot be given in a chat, and
 start a new conversation for the next request, because this one stays paused on the ask.
 
@@ -126,7 +124,10 @@ Two blocks at once, even when both ask for the same name:
 A group is answered one level down: `{"outer": {"lookup": {"city": "Paris"}}}`.
 
 A block you leave out is asked again on the next result, with the answered ones kept, so
-you may answer blocks one at a time. Answers in the old flat shape, such as
+you may answer blocks one at a time. Inside a block, the answers already given are kept
+too: when the same block comes back, its `inputs` lists only what still has no value, and
+only those need to be sent. A `password` answer is the exception: it is not kept, and is
+asked for again. Answers in the old flat shape, such as
 `{"city": "Paris"}`, are not refused: they are ignored, and the same questions come back.
 
 ## Errors

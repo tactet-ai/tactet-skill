@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://tactet.com">
-    <img src="https://tactet.com/images/og16.png" alt="Tactet - A complete platform for focused AI agents">
+    <img src="https://tactet.com/images/og17.png" alt="Tactet - A complete platform to build and run focused AI agents">
   </a>
 </p>
 
@@ -85,10 +85,6 @@ needed, and revoke any token that has been pasted into a chat.
   work requests, before answering from its own knowledge or the web. A request that looks
   like general knowledge, such as an exchange rate, can still go to the web now and then.
   Mention your company's agents in the request when you want them used.
-- **Agent titles matter.** Search returns each agent's name and title, not its
-  description, and the assistant chooses on the title. Give agents specific titles that
-  say what they do: an agent titled "Security Incident Reporter" files incidents, and the
-  assistant will not use it to look up past ones.
 - **Requests with several parts are split.** The assistant runs each part with the agent
   that fits it and combines the results into one answer. Parts that do not depend on each
   other run at the same time, each in a conversation of its own that is left out of the
