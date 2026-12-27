@@ -24,8 +24,8 @@ inputs too. Leave `stream` false: this script reads one JSON object.
 
 `transient` is an optional boolean, new in Tactet 0.15.0. A transient conversation works
 like any other, with asks, answers and follow-ups on its `convid`, but it is left out of
-the person's conversation history in Tactet and is kept for about 7 days instead of the
-usual retention. It can still be opened by its `convid`.
+the person's conversation history in Tactet and is kept for 24 hours after its last run
+instead of the usual retention. It can still be opened by its `convid`.
 
 | `transient` | effect |
 |---|---|
@@ -70,6 +70,7 @@ did not succeed still answers 200: `success` is false, `resultCode` says why, an
 | `failCommand` | the agent stopped itself | show the message in `error.message`; it was written for the person |
 | `errorInAgent` | the agent has a fault, a system it called failed, or it passed its LLM cost limit | show `error.message`; Tactet has already reported the fault to the agent's developer |
 | `callFailed` | the agent server's call to the Tactet service failed, or the agent does not exist or is not open to the person | show `error.message`; worth retrying once |
+| `conversationChanged` | another run in the same conversation finished first, so this run's result was not saved. Its effects on outside systems did happen | show `error.message`. Do not run two agents in one conversation at the same time |
 | `unknownConversation` | the conversation expired, answers were sent when no question is waiting, or the agent was updated since it asked | `error.message` says which. Start a new conversation without `convid`, or send the request again as a new request |
 | `timedOut` | the agent ran past the time limit set for it | say so; do not retry automatically |
 | `stopped` | the run was cancelled because a streaming client disconnected; not expected here, as this script does not stream | say so |
@@ -88,16 +89,14 @@ blocks at once when it runs parts of its work in parallel.
 - The key is an internal name. An agent that asked once, not in parallel, uses the key
   `ask_`. Never show the keys to the person; show each block's `message` and questions.
 
-Each input is `{"name", "type", "label", "description", "options", "default", "hidden", "required"}`.
+Each input is `{"name", "type", "label", "description", "options", "default", "required"}`.
 `type` is `str`, `password`, `text`, `chooseOne` or `chooseMany`. `options` lists the
 choices for the two choose types. Answer `chooseOne` with one of the options and
-`chooseMany` with a list of them, and every other type with a string. Tactet does not check
-an answer against the options, so send only values that are listed. A `hidden` input is not for the person: send its
-`default` back unchanged. An input whose `required` is false may be left out or sent empty when the
-person has no answer for it. Every other input needs a value: an empty answer to it is
-asked again. Never ask for a `password` input in chat: leave the block
-unanswered, tell the person the agent needs a password that cannot be given in a chat, and
-start a new conversation for the next request, because this one stays paused on the ask.
+`chooseMany` with a list of them, and every other type with a string. An answer that is
+not one of the listed options counts as no answer. An input whose
+`required` is false may be left out or sent empty when the person has no answer for it.
+Every other input needs a value: an empty answer to it is asked again. Collect a
+`password` input the way you collect any password, never as plain chat text.
 
 ### Answering
 

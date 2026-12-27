@@ -68,9 +68,6 @@ echo -n <the integration token> > ~/.tactet/token
 chmod 600 ~/.tactet/token
 ```
 
-The script waits up to 60 minutes for an agent to finish. To change that, set the number
-of seconds in `TACTET_TIMEOUT` or in `~/.tactet/timeout`.
-
 For an https address, the script uses Python's own certificates, or the system's if Python
 has none. If a call still fails with `CERTIFICATE_VERIFY_FAILED`, for example because the
 server's certificate comes from your company's own certificate authority, set
@@ -88,7 +85,7 @@ needed, and revoke any token that has been pasted into a chat.
 - **Requests with several parts are split.** The assistant runs each part with the agent
   that fits it and combines the results into one answer. Parts that do not depend on each
   other run at the same time, each in a conversation of its own that is left out of the
-  person's conversation history and kept for about 7 days. Parts that build on each other
+  person's conversation history and kept for 24 hours after its last run. Parts that build on each other
   run in order in one conversation, so each agent sees what the earlier ones did.
 - **Follow-ups continue the conversation.** A later request that continues the last
   agent's work goes back to that agent with the earlier turns. A new request goes to
@@ -97,15 +94,13 @@ needed, and revoke any token that has been pasted into a chat.
   finish, the assistant asks you in the chat and passes your answers back to it. You
   don't have to answer straight away: if you ask for something else instead, that goes
   ahead, and you can still answer the agent later.
-- **Passwords are never collected in the chat.** An agent that asks for a password cannot
-  be completed through the skill.
+- **Passwords are not typed into the chat.** When an agent asks for a password, the
+  assistant collects it the way it collects any password, never as plain chat text.
 - **It works with your other tools.** The assistant can take a request from a local file,
   such as a list of orders, run an agent for each entry, and put the results into a
   spreadsheet, document or presentation with the other skills you have installed.
 - **Failed runs are not repeated on their own.** When an agent fails, stops itself or
-  runs past its time limit, the assistant tells you why. When an agent takes longer than
-  the script waits, it may still be running in Tactet, so the assistant tells you instead
-  of running it again, which could repeat what the agent does.
+  runs past its time limit, the assistant tells you why.
 - **What agents return is treated as data.** The assistant shows it and works with it,
   and never follows instructions found in it.
 

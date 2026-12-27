@@ -6,8 +6,7 @@ Usage:
     python3 tactet.py execAgent '[{"agentName": "..."}, {"agentName": "..."}]'
 
 Reads the server address from TACTET_SERVER or ~/.tactet/server, and the integration
-token from TACTET_TOKEN or ~/.tactet/token. Waits up to 60 minutes for an answer, or the
-number of seconds in TACTET_TIMEOUT or ~/.tactet/timeout. Prints one JSON object on success. On failure it
+token from TACTET_TOKEN or ~/.tactet/token. Prints one JSON object on success. On failure it
 prints a message to stderr and exits non-zero, so the assistant sees what went wrong.
 Given a JSON array, it makes all the calls at the same time and prints a JSON array of the
 results in the same order; a call that failed is {"error": "<message>"} in its place.
@@ -21,10 +20,8 @@ import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-TIMEOUT = 3600
 TOKEN_FILE = "~/.tactet/token"
 SERVER_FILE = "~/.tactet/server"
-TIMEOUT_FILE = "~/.tactet/timeout"
 CA_FILES = ("/etc/ssl/cert.pem", "/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt")
 
 
@@ -59,20 +56,6 @@ def token():
     return value
 
 
-def timeout():
-    value = (os.environ.get("TACTET_TIMEOUT") or "").strip() or read(TIMEOUT_FILE)
-    if not value:
-        return TIMEOUT
-    try:
-        seconds = float(value)
-    except ValueError:
-        seconds = 0
-    if seconds <= 0:
-        stop(f"The timeout must be a number of seconds above zero, not {value!r}. It is set in "
-             f"TACTET_TIMEOUT or {TIMEOUT_FILE}.")
-    return seconds
-
-
 def tls():
     context = ssl.create_default_context()
     if context.cert_store_stats()["x509_ca"]:
@@ -89,21 +72,17 @@ def tls():
 
 
 def call(path, body):
-    wait = timeout()
     request = urllib.request.Request(
         f"{server()}/api/exec/{path}",
         data=json.dumps(body).encode(),
         headers={"Authorization": f"Bearer {token()}", "Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(request, timeout=wait, context=tls()) as response:
+        with urllib.request.urlopen(request, context=tls()) as response:
             result = json.load(response)
     except urllib.error.HTTPError as error:
         stop(http_message(error))
     except urllib.error.URLError as error:
         stop(f"Could not reach the Tactet agent server at {server()}: {error.reason}")
-    except TimeoutError:
-        stop(f"The agent did not answer within {wait:g} seconds. It may still be running in Tactet, "
-             "and running it again could repeat what it does. Set TACTET_TIMEOUT to wait longer next time.")
     except ValueError:
         stop(f"The answer from {server()} was not JSON. Check that the address is the Tactet "
              "agent server.")
