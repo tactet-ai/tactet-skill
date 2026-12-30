@@ -50,11 +50,13 @@ the question is closed. Answers sent when no question is waiting, or without a `
 get `unknownConversation` with the message "There is no question waiting for an answer in
 this conversation."
 
-Response: `{success, convid, agentName, output, resultCode, askInput, error}`. A run that
+Response: `{success, convid, agentName, agentTitle, output, resultCode, askInput, error}`.
+When you name the agent to the person, use `agentTitle`. A run that
 did not succeed still answers 200: `success` is false, `resultCode` says why, and
-`error.message` carries the message.
+`error.message` carries the message. A run that paused for answers has `success` true and
+`resultCode` `ask`, so decide what to do from `resultCode`, not from `success`.
 
-`output` is `{agentName, parts}`. Each part has a `contentType`:
+`output` is `{agentName, agentTitle, parts}`. Each part has a `contentType`:
 
 | contentType | fields | what to do |
 |---|---|---|
@@ -90,6 +92,7 @@ blocks at once when it runs parts of its work in parallel.
   `ask_`. Never show the keys to the person; show each block's `message` and questions.
 
 Each input is `{"name", "type", "label", "description", "options", "default", "required"}`.
+Every input has a `label`; use it when you ask the person for that input.
 `type` is `str`, `password`, `text`, `chooseOne` or `chooseMany`. `options` lists the
 choices for the two choose types. Answer `chooseOne` with one of the options and
 `chooseMany` with a list of them, and every other type with a string. An answer that is
