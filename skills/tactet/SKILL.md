@@ -70,7 +70,7 @@ exact request and response shapes.
 ```bash
 python3 scripts/tactet.py search '{"request": "where is order 4182"}'
 python3 scripts/tactet.py execAgent '{"agentName": "order_status", "inputs": {"request": "where is order 4182"}}'
-python3 scripts/tactet.py execAgent '{"agentName": "order_status", "convid": "<id>", "inputs": {"ask_": {"pick": "alpha"}}}'
+python3 scripts/tactet.py execAgent '{"agentName": "order_status", "convid": "<id>", "inputs": {"main": {"pick": "alpha"}}}'
 python3 scripts/tactet.py execAgent '[{"agentName": "order_status", "transient": true, "inputs": {"request": "where is order 4182"}}, {"agentName": "leave_balance", "transient": true, "inputs": {"request": "how much leave do I have"}}]'
 ```
 

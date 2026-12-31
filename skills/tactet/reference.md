@@ -88,8 +88,9 @@ blocks at once when it runs parts of its work in parallel.
   block because its `inputs` is a list.
 - A **group** is a dictionary of more blocks, one level down. It appears when part of the
   agent ran its own parallel steps.
-- The key is an internal name. An agent that asked once, not in parallel, uses the key
-  `ask_`. Never show the keys to the person; show each block's `message` and questions.
+- The key is the name of the agent function whose run is waiting. An agent that asked once,
+  not in parallel, uses the key `main`. Never show the keys to the person; show each block's
+  `message` and questions.
 
 Each input is `{"name", "type", "label", "description", "options", "default", "required"}`.
 Every input has a `label`; use it when you ask the person for that input.
@@ -111,16 +112,16 @@ answer blocks is ignored.
 A single ask:
 
 ```json
-"askInput": {"ask_": {"message": "Which city?", "inputs": [{"name": "city", ...}]}}
-"inputs":   {"ask_": {"city": "Paris"}}
+"askInput": {"main": {"message": "Which city?", "inputs": [{"name": "city", ...}]}}
+"inputs":   {"main": {"city": "Paris"}}
 ```
 
 Two blocks at once, even when both ask for the same name:
 
 ```json
 "askInput": {"lookup": {"message": "...", "inputs": [{"name": "city", ...}]},
-             "lookup.2": {"message": "...", "inputs": [{"name": "city", ...}]}}
-"inputs":   {"lookup": {"city": "Paris"}, "lookup.2": {"city": "Oslo"}}
+             "forecast": {"message": "...", "inputs": [{"name": "city", ...}]}}
+"inputs":   {"lookup": {"city": "Paris"}, "forecast": {"city": "Oslo"}}
 ```
 
 A group is answered one level down: `{"outer": {"lookup": {"city": "Paris"}}}`.
