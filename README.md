@@ -122,6 +122,9 @@ copy's description that name the kinds of work they do.
 
 ## Trying it
 
+These commands run from a checkout of this repository. If you copied the skill instead,
+use the script's path in the copy, such as `~/.claude/skills/tactet/scripts/tactet.py`.
+
 ```bash
 python3 skills/tactet/scripts/tactet.py search '{"request": "where is order 4182"}'
 python3 skills/tactet/scripts/tactet.py execAgent '{"agentName": "order_status", "inputs": {"request": "where is order 4182"}}'
